@@ -82,3 +82,5 @@ group :test do
 end
 
 gem "write_xlsx", "~> 1.15"
+
+gem "roo", "~> 4.0"

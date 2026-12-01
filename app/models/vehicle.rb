@@ -4,6 +4,7 @@
 
   validates :name, presence: true
   validates :current_mileage, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
+  validates :service_mileage, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
 
   scope :ordered, -> { order(:id) }
 

@@ -1,0 +1,31 @@
+<p><%= link_to "Back to Vehicles", vehicles_path, class: "btn" %></p>
+
+<h1>Import Vehicles from CSV</h1>
+
+<div style="background: var(--bg-subtle); padding: 1rem; margin-bottom: 1rem; border-radius: 4px; border: 1px solid var(--border);">
+  <p><strong>CSV Format:</strong></p>
+  <p><code>Vehicle,Registration No,Mileage on Inspection,Service Date,Mileage at Service,Next service due,Comments</code></p>
+  <ul>
+    <li><strong>Vehicle</strong> — Vehicle name (required)</li>
+    <li><strong>Registration No</strong> — Vehicle registration number</li>
+    <li><strong>Mileage on Inspection</strong> — Mileage reading at inspection</li>
+    <li><strong>Service Date</strong> — Date of service (YYYY-MM-DD)</li>
+    <li><strong>Mileage at Service</strong> — Mileage reading at time of service</li>
+    <li><strong>Next service due</strong> — Next service due date (YYYY-MM-DD)</li>
+    <li><strong>Comments</strong> — Any additional notes</li>
+  </ul>
+  <p>Example:</p>
+  <pre style="background: var(--surface); padding: 0.5rem; border-radius: 4px; border: 1px solid var(--border); overflow-x: auto;">
+Vehicle,Registration No,Mileage on Inspection,Service Date,Mileage at Service,Next service due,Comments
+Toyota Hilux,ABC 123 GP,45000,2024-01-15,45000,2024-07-15,First service completed
+Ford Ranger,XYZ 789 GP,62000,2024-03-20,62000,2024-09-20,Major service done
+  </pre>
+</div>
+
+<%= form_with url: import_create_vehicles_path, method: :post, local: true, enctype: "multipart/form-data" do |f| %>
+  <div style="margin-bottom: 1rem;">
+    <%= f.label :file, "CSV File" %><br>
+    <%= f.file_field :file, accept: ".csv,text/csv", required: true %>
+  </div>
+  <%= f.submit "Import Vehicles", class: "btn btn-success" %>
+<% end %>

@@ -4,6 +4,7 @@
     <p style="margin: 0.25rem 0 0; color: var(--text-muted); font-size: 0.9rem;">Track vehicle services, mileage, licenses and tool sign-offs.</p>
   </div>
   <div class="actions">
+    <%= link_to "Import CSV", import_vehicles_path, class: "btn btn-primary" %>
     <%= link_to "New Vehicle", new_vehicle_path, class: "btn btn-success" %>
   </div>
 </div>
@@ -35,12 +36,12 @@
           <thead>
             <tr>
               <th>Vehicle</th>
-              <th>Registration</th>
-              <th>Plumber / Assistant</th>
-              <th>Mileage</th>
-              <th>Last Service</th>
-              <th>Next Service Due</th>
-              <th>License Expiry</th>
+              <th>Registration No</th>
+              <th>Mileage on Inspection</th>
+              <th>Service Date</th>
+              <th>Mileage at Service</th>
+              <th>Next service due</th>
+              <th>Comments</th>
               <th>Tools</th>
               <th>Actions</th>
             </tr>
@@ -56,23 +57,17 @@
                 </td>
                 <td>
                   <%= vehicle.registration_number.presence || "—" %>
-                  <div style="margin-top:0.25rem;">
-                    <span class="badge <%= vehicle.registration_status == "Expired" ? "badge-cancelled" : (vehicle.registration_status == "Due soon" ? "badge-pending" : "badge-completed") %>"><%= vehicle.registration_status %></span>
-                  </div>
-                </td>
-                <td>
-                  <div><strong>P:</strong> <%= vehicle.plumber_name.presence || "—" %></div>
-                  <div><strong>A:</strong> <%= vehicle.assistant_name.presence || "—" %></div>
                 </td>
                 <td><%= vehicle.current_mileage.present? ? number_with_delimiter(vehicle.current_mileage) + " km" : "—" %></td>
                 <td><%= vehicle.last_service_date&.strftime("%d %b %Y") || "—" %></td>
+                <td><%= vehicle.service_mileage.present? ? number_with_delimiter(vehicle.service_mileage) + " km" : "—" %></td>
                 <td>
                   <%= vehicle.next_service_due_date&.strftime("%d %b %Y") || "—" %>
                   <div style="margin-top:0.25rem;">
                     <span class="badge <%= vehicle.service_status == "Overdue" ? "badge-cancelled" : (vehicle.service_status == "Due soon" ? "badge-pending" : "badge-completed") %>"><%= vehicle.service_status %></span>
                   </div>
                 </td>
-                <td><%= vehicle.registration_expiry&.strftime("%d %b %Y") || "—" %></td>
+                <td><%= vehicle.last_service_notes.presence || "—" %></td>
                 <td>
                   <%= vehicle.vehicle_tools.size %> item(s)
                   <% signed = vehicle.vehicle_tools.count(&:signed_off?) %>

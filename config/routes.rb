@@ -74,7 +74,12 @@
     end
   end
   resources :retentions
-  resources :vehicles
+  resources :vehicles do
+    collection do
+      get :import
+      post :import_create
+    end
+  end
   resources :inventory_items do
     collection do
       get :search

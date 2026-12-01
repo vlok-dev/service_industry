@@ -10,19 +10,20 @@
 </div>
 
 <div class="info-grid">
-  <div class="info-tile"><div class="label">Registration Number</div><div class="value"><%= @vehicle.registration_number.presence || "—" %></div></div>
+  <div class="info-tile"><div class="label">Registration No</div><div class="value"><%= @vehicle.registration_number.presence || "—" %></div></div>
   <div class="info-tile"><div class="label">Plumber</div><div class="value"><%= @vehicle.plumber_name.presence || "—" %></div></div>
   <div class="info-tile"><div class="label">Assistant</div><div class="value"><%= @vehicle.assistant_name.presence || "—" %></div></div>
-  <div class="info-tile"><div class="label">Current Mileage</div><div class="value"><%= @vehicle.current_mileage.present? ? number_with_delimiter(@vehicle.current_mileage) + " km" : "—" %></div></div>
-  <div class="info-tile"><div class="label">Last Service Date</div><div class="value"><%= @vehicle.last_service_date&.strftime("%d %B %Y") || "—" %></div></div>
-  <div class="info-tile"><div class="label">Next Service Due</div><div class="value"><%= @vehicle.next_service_due_date&.strftime("%d %B %Y") || "—" %> <span class="badge <%= @vehicle.service_status == "Overdue" ? "badge-cancelled" : (@vehicle.service_status == "Due soon" ? "badge-pending" : "badge-completed") %>"><%= @vehicle.service_status %></span></div></div>
-  <div class="info-tile"><div class="label">License / Registration Expiry</div><div class="value"><%= @vehicle.registration_expiry&.strftime("%d %B %Y") || "—" %> <span class="badge <%= @vehicle.registration_status == "Expired" ? "badge-cancelled" : (@vehicle.registration_status == "Due soon" ? "badge-pending" : "badge-completed") %>"><%= @vehicle.registration_status %></span></div></div>
+  <div class="info-tile"><div class="label">Mileage on Inspection</div><div class="value"><%= @vehicle.current_mileage.present? ? number_with_delimiter(@vehicle.current_mileage) + " km" : "—" %></div></div>
+  <div class="info-tile"><div class="label">Mileage at Service</div><div class="value"><%= @vehicle.service_mileage.present? ? number_with_delimiter(@vehicle.service_mileage) + " km" : "—" %></div></div>
+  <div class="info-tile"><div class="label">Service Date</div><div class="value"><%= @vehicle.last_service_date&.strftime("%d %B %Y") || "—" %></div></div>
+  <div class="info-tile"><div class="label">Next service due</div><div class="value"><%= @vehicle.next_service_due_date&.strftime("%d %B %Y") || "—" %> <span class="badge <%= @vehicle.service_status == "Overdue" ? "badge-cancelled" : (@vehicle.service_status == "Due soon" ? "badge-pending" : "badge-completed") %>"><%= @vehicle.service_status %></span></div></div>
+  <div class="info-tile"><div class="label">Comments</div><div class="value"><%= @vehicle.last_service_notes.presence || "—" %></div></div>
 </div>
 
 <div class="card" style="margin-bottom: 1rem;">
-  <div class="card-header"><h2>Last Service Notes</h2></div>
+  <div class="card-header"><h2>Comments</h2></div>
   <div class="card-body">
-    <%= simple_format(@vehicle.last_service_notes.presence || "No service notes recorded.") %>
+    <%= simple_format(@vehicle.last_service_notes.presence || "No comments recorded.") %>
   </div>
 </div>
 

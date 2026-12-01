@@ -10,7 +10,7 @@
     </div>
   <% end %>
 
-  <div class="card" style="margin-bottom: 1rem;">
+<div class="card" style="margin-bottom: 1rem;">
     <div class="card-header"><h2>Vehicle Details</h2></div>
     <div class="card-body">
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
@@ -23,40 +23,24 @@
           <%= f.text_field :registration_number, placeholder: "e.g. CA 123-456" %>
         </div>
         <div class="field">
-          <%= f.label :current_mileage, "Current Mileage (km)" %>
+          <%= f.label :current_mileage, "Mileage on Inspection (km)" %>
           <%= f.number_field :current_mileage, min: 0, step: 1, placeholder: "e.g. 125000" %>
         </div>
-        <div class="field">
-          <%= f.label :registration_expiry, "License / Registration Expiry" %>
-          <%= f.date_field :registration_expiry %>
-        </div>
       </div>
     </div>
   </div>
 
-  <div class="card" style="margin-bottom: 1rem;">
-    <div class="card-header"><h2>Assigned Team</h2></div>
-    <div class="card-body">
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
-        <div class="field">
-          <%= f.label :plumber_name, "Plumber (Responsible)" %>
-          <%= f.text_field :plumber_name, placeholder: "Plumber name" %>
-        </div>
-        <div class="field">
-          <%= f.label :assistant_name, "Assistant" %>
-          <%= f.text_field :assistant_name, placeholder: "Assistant name" %>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="card" style="margin-bottom: 1rem;">
+<div class="card" style="margin-bottom: 1rem;">
     <div class="card-header"><h2>Service Tracking</h2></div>
     <div class="card-body">
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
         <div class="field">
           <%= f.label :last_service_date, "Last Service Date" %>
           <%= f.date_field :last_service_date %>
+        </div>
+        <div class="field">
+          <%= f.label :service_mileage, "Mileage at Service (km)" %>
+          <%= f.number_field :service_mileage, min: 0, step: 1, placeholder: "e.g. 45000" %>
         </div>
         <div class="field">
           <%= f.label :next_service_due_date, "Next Service Due (Must Go In)" %>
