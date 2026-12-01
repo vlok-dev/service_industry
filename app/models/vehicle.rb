@@ -15,8 +15,40 @@
 
   def service_status
     return "Unknown" if next_service_due_date.blank?
-    return "Overdue" if next_service_due_date < Date.current
-    return "Due soon" if next_service_due_date <= 14.days.from_now.to_date
+    
+    # Try to parse date from string (e.g. "201 000 km" or "15/01/2025")
+    parsed_date = parse_date_from_string(next_service_due_date)
+    return "Unknown" if parsed_date.nil?
+    
+    return "Overdue" if parsed_date < Date.current
+    return "Due soon" if parsed_date <= 14.days.from_now.to_date
     "OK"
+  end
+
+  private
+
+  def parse_date_from_string(text)
+    return nil if text.blank?
+    
+    formats = [
+      "%d/%m/%Y", "%d-%m-%Y", "%d/%m/%y", "%d-%m-%y",
+      "%m/%Y", "%m-%Y", "%m/%y", "%m-%y",
+      "%d/%b/%Y", "%d-%b-%Y",
+      "%Y-%m-%d"
+    ]
+    
+    formats.each do |fmt|
+      begin
+        return Date.strptime(text.strip, fmt)
+      rescue ArgumentError
+        next
+      end
+    end
+    
+    begin
+      Date.parse(text.strip)
+    rescue ArgumentError
+      nil
+    end
   end
 end
