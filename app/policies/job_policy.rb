@@ -8,7 +8,7 @@ class JobPolicy < ApplicationPolicy
   end
 
   def create?
-    user.super_admin? || user.admin?
+    user.super_admin? || user.admin? || user.reporter?
   end
 
   def new?
@@ -16,7 +16,7 @@ class JobPolicy < ApplicationPolicy
   end
 
   def update?
-    record_owner_or_admin? || assigned_plumber? || user.accountant?
+    record_owner_or_admin? || assigned_plumber? || user.accountant? || user.reporter?
   end
 
   def edit?
@@ -24,11 +24,15 @@ class JobPolicy < ApplicationPolicy
   end
 
   def destroy?
-    user.super_admin? || user.admin?
+    user.super_admin? || user.admin? || user.reporter?
   end
 
   def schedule?
     user.scheduler? || user.super_admin?
+  end
+
+  def print?
+    user.scheduler? || user.super_admin? || user.reporter?
   end
 
   def bulk_whatsapp?

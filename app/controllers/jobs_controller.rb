@@ -230,7 +230,7 @@ class JobsController < ApplicationController
   end
 
   def print_tomorrow
-    authorize Job, :schedule?
+    authorize Job, :print?
     @print_date = params[:scheduled_date].present? ? Date.parse(params[:scheduled_date]) : Date.tomorrow
     @jobs = policy_scope(Job).scheduled.on_date(@print_date).order(:scheduled_time)
   end
