@@ -40,16 +40,16 @@
         </div>
         <div class="field">
           <%= f.label :service_mileage, "Mileage at Service (km)" %>
-          <%= f.number_field :service_mileage, min: 0, step: 1, placeholder: "e.g. 45000" %>
+          <%= f.text_field :service_mileage, placeholder: "e.g. 45000" %>
         </div>
         <div class="field">
           <%= f.label :next_service_due_date, "Next Service Due (Must Go In)" %>
-          <%= f.date_field :next_service_due_date %>
+          <%= f.text_field :next_service_due_date, placeholder: "e.g. 15/01/2025" %>
         </div>
       </div>
       <div class="field" style="margin-top: 0.5rem;">
-        <%= f.label :last_service_notes, "Service Notes / What Was Done" %>
-        <%= f.text_area :last_service_notes, rows: 3, placeholder: "Details of last service, work done, parts replaced..." %>
+        <%= f.label :last_service_notes, "Comments" %>
+        <%= f.text_area :last_service_notes, rows: 3, placeholder: "General Comments..." %>
       </div>
     </div>
   </div>
