@@ -63,9 +63,6 @@
                 <td><%= vehicle.service_mileage.presence || "—" %></td>
                 <td>
                   <%= vehicle.next_service_due_date.presence || "—" %>
-                  <div style="margin-top:0.25rem;">
-                    <span class="badge <%= vehicle.service_status == "Overdue" ? "badge-cancelled" : (vehicle.service_status == "Due soon" ? "badge-pending" : "badge-completed") %>"><%= vehicle.service_status %></span>
-                  </div>
                 </td>
                 <td><%= vehicle.last_service_notes.presence || "—" %></td>
                 <td>
