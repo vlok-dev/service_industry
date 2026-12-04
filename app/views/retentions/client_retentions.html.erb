@@ -1,0 +1,359 @@
+<div style="text-align: center; margin-bottom: 0.5rem;">
+  <%= image_tag "INDUSTRO-PLUMBERS.png", alt: "Industro Plumbers", style: "height: 100px; width: auto;" %>
+</div>
+<h1 style="text-align: center; margin-bottom: 0.5rem;"><%= @client.name %> - Retentions</h1>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;" class="no-print">
+  <%= link_to "← Back to Clients", retentions_path, class: "btn btn-secondary no-print" %>
+  <button type="button" id="print-btn" class="btn btn-primary no-print" onclick="window.print()">Print Retentions</button>
+</div>
+
+<div class="retentions-detail">
+  <table>
+    <thead>
+      <tr>
+        <th>Project</th>
+        <th>INV Number</th>
+        <th>Date</th>
+        <th>Amount ex Vat</th>
+        <th class="actions-col">Actions</th>
+      </tr>
+    </thead>
+    <tbody id="retentions-table-body">
+      <% @retentions.each do |retention| %>
+        <tr data-retention-id="<%= retention.id %>" class="retention-row">
+          <td class="project-cell"><%= retention.project_name %></td>
+          <td class="invoice-cell"><%= retention.invoice_number || "—" %></td>
+          <td class="date-cell"><%= retention.date_held ? retention.date_held.strftime("%d/%m/%Y") : "—" %></td>
+          <td class="amount-cell" data-amount="<%= retention.amount %>"><%= number_to_currency(retention.amount, unit: "R", precision: 2) %></td>
+          <td class="actions-cell">
+            <button type="button" class="btn btn-sm btn-primary edit-btn" data-retention-id="<%= retention.id %>">Edit</button>
+            <button type="button" class="btn btn-sm btn-danger delete-btn" data-retention-id="<%= retention.id %>" data-confirm="Delete this retention?">Delete</button>
+          </td>
+        </tr>
+      <% end %>
+      <!-- New retention row template (hidden by default) -->
+      <tr id="new-retention-row" style="display: none;">
+        <td>
+          <input type="text" id="new_project_name" placeholder="Project name" class="form-input" required>
+        </td>
+        <td>
+          <input type="text" id="new_invoice_number" placeholder="INV Number" class="form-input">
+        </td>
+        <td>
+          <input type="date" id="new_date_held" class="form-input" required>
+        </td>
+        <td>
+          <input type="number" id="new_amount" placeholder="Amount ex Vat" class="form-input" step="0.01" min="0" required>
+        </td>
+        <td class="actions-cell">
+          <button type="button" id="save-new-btn" class="btn btn-sm btn-success">Save</button>
+          <button type="button" id="cancel-new-btn" class="btn btn-sm btn-secondary">Cancel</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="total-due-section" style="margin-top: 1rem; text-align: right;">
+    <strong>Total Due: <span id="total-due"><%= number_to_currency(@total_due, unit: "R", precision: 2) %></span></strong>
+  </div>
+
+  <div class="actions-section" style="margin-top: 1rem;">
+    <button type="button" id="add-retention-btn" class="btn btn-success">Add New Retention</button>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const addBtn = document.getElementById('add-retention-btn');
+  const newRow = document.getElementById('new-retention-row');
+  const saveNewBtn = document.getElementById('save-new-btn');
+  const cancelNewBtn = document.getElementById('cancel-new-btn');
+  const tableBody = document.getElementById('retentions-table-body');
+  const totalDueEl = document.getElementById('total-due');
+
+  let isAdding = false;
+  let editingRow = null;
+
+  function updateTotalDue() {
+    let total = 0;
+    document.querySelectorAll('.amount-cell[data-amount]').forEach(cell => {
+      total += parseFloat(cell.dataset.amount) || 0;
+    });
+    totalDueEl.textContent = total.toLocaleString('en-ZA', { style: 'currency', currency: 'ZAR', minimumFractionDigits: 2 });
+  }
+
+  function formatCurrency(amount) {
+    return amount.toLocaleString('en-ZA', { style: 'currency', currency: 'ZAR', minimumFractionDigits: 2 });
+  }
+
+  function formatDate(dateStr) {
+    if (!dateStr) return '—';
+    return new Date(dateStr).toLocaleDateString('en-ZA');
+  }
+
+  // Add new retention
+  addBtn.addEventListener('click', function() {
+    if (isAdding) return;
+    isAdding = true;
+    
+    newRow.style.display = '';
+    addBtn.style.display = 'none';
+    
+    // Set today's date as default
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('new_date_held').value = today;
+  });
+
+  cancelNewBtn.addEventListener('click', function() {
+    isAdding = false;
+    newRow.style.display = 'none';
+    addBtn.style.display = 'inline-block';
+    
+    // Clear form
+    document.getElementById('new_project_name').value = '';
+    document.getElementById('new_invoice_number').value = '';
+    document.getElementById('new_date_held').value = '';
+    document.getElementById('new_amount').value = '';
+  });
+
+  saveNewBtn.addEventListener('click', function() {
+    const projectName = document.getElementById('new_project_name').value.trim();
+    const invoiceNumber = document.getElementById('new_invoice_number').value.trim();
+    const dateHeld = document.getElementById('new_date_held').value;
+    const amount = parseFloat(document.getElementById('new_amount').value);
+
+    if (!projectName || !dateHeld || isNaN(amount)) {
+      alert('Please fill in all required fields: Project, Date, and Amount');
+      return;
+    }
+
+    // Send to server
+    fetch('<%= client_retentions_retentions_path(client_id: @client.id) %>', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+      },
+      body: JSON.stringify({
+        retention: {
+          project_name: projectName,
+          invoice_number: invoiceNumber,
+          date_held: dateHeld,
+          amount: amount
+        }
+      })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        // Create new row with returned data
+        const newTr = document.createElement('tr');
+        newTr.dataset.retentionId = data.retention.id;
+        newTr.className = 'retention-row';
+        newTr.innerHTML = `
+          <td class="project-cell">${projectName}</td>
+          <td class="invoice-cell">${invoiceNumber || '—'}</td>
+          <td class="date-cell">${formatDate(dateHeld)}</td>
+          <td class="amount-cell" data-amount="${amount}">${formatCurrency(amount)}</td>
+          <td class="actions-cell">
+            <button type="button" class="btn btn-sm btn-primary edit-btn" data-retention-id="${data.retention.id}">Edit</button>
+            <button type="button" class="btn btn-sm btn-danger delete-btn" data-retention-id="${data.retention.id}" data-confirm="Delete this retention?">Delete</button>
+          </td>
+        `;
+        
+        tableBody.insertBefore(newTr, newRow);
+        updateTotalDue();
+        cancelNewBtn.click();
+      } else {
+        alert('Error: ' + (data.errors || 'Failed to create retention'));
+      }
+    })
+    .catch(err => {
+      console.error(err);
+      alert('Failed to create retention');
+    });
+  });
+
+  // Event delegation for edit/delete buttons
+  tableBody.addEventListener('click', function(e) {
+    const editBtn = e.target.closest('.edit-btn');
+    const deleteBtn = e.target.closest('.delete-btn');
+    
+    if (editBtn) {
+      const row = editBtn.closest('tr');
+      const retentionId = editBtn.dataset.retentionId;
+      editRetention(row, retentionId);
+    }
+    
+    if (deleteBtn) {
+      const retentionId = deleteBtn.dataset.retentionId;
+      const confirmMsg = deleteBtn.dataset.confirm || 'Delete this retention?';
+      if (confirm(confirmMsg)) {
+        deleteRetention(deleteBtn.closest('tr'), retentionId);
+      }
+    }
+  });
+
+  function editRetention(row, retentionId) {
+    if (editingRow) return;
+    editingRow = row;
+    
+    const projectCell = row.querySelector('.project-cell');
+    const invoiceCell = row.querySelector('.invoice-cell');
+    const dateCell = row.querySelector('.date-cell');
+    const amountCell = row.querySelector('.amount-cell');
+    const actionsCell = row.querySelector('.actions-cell');
+    
+    // Store original values
+    const originalProject = projectCell.textContent;
+    const originalInvoice = invoiceCell.textContent === '—' ? '' : invoiceCell.textContent;
+    const originalDate = dateCell.textContent === '—' ? '' : dateCell.textContent;
+    const originalAmount = amountCell.dataset.amount;
+    
+    // Replace with inputs
+    projectCell.innerHTML = `<input type="text" class="form-input edit-project" value="${originalProject}" required>`;
+    invoiceCell.innerHTML = `<input type="text" class="form-input edit-invoice" value="${originalInvoice}">`;
+    dateCell.innerHTML = `<input type="date" class="form-input edit-date" value="${originalDate}">`;
+    amountCell.innerHTML = `<input type="number" class="form-input edit-amount" value="${originalAmount}" step="0.01" min="0" required>`;
+    
+    // Replace action buttons
+    actionsCell.innerHTML = `
+      <button type="button" class="btn btn-sm btn-success save-edit-btn">Save</button>
+      <button type="button" class="btn btn-sm btn-secondary cancel-edit-btn">Cancel</button>
+    `;
+    
+    const saveBtn = actionsCell.querySelector('.save-edit-btn');
+    const cancelBtn = actionsCell.querySelector('.cancel-edit-btn');
+    
+    saveBtn.addEventListener('click', function() {
+      const projectName = row.querySelector('.edit-project').value.trim();
+      const invoiceNumber = row.querySelector('.edit-invoice').value.trim();
+      const dateHeld = row.querySelector('.edit-date').value;
+      const amount = parseFloat(row.querySelector('.edit-amount').value);
+      
+      if (!projectName || !dateHeld || isNaN(amount)) {
+        alert('Please fill in all required fields: Project, Date, and Amount');
+        return;
+      }
+      
+      // Send update to server
+      fetch('<%= retentions_path %>/' + retentionId, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify({
+          retention: {
+            project_name: projectName,
+            invoice_number: invoiceNumber,
+            date_held: dateHeld,
+            amount: amount
+          }
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Update row with new values
+          projectCell.textContent = projectName;
+          invoiceCell.textContent = invoiceNumber || '—';
+          dateCell.textContent = formatDate(dateHeld);
+          amountCell.textContent = formatCurrency(amount);
+          amountCell.dataset.amount = amount;
+          
+          // Restore action buttons
+          actionsCell.innerHTML = `
+            <button type="button" class="btn btn-sm btn-primary edit-btn" data-retention-id="${retentionId}">Edit</button>
+            <button type="button" class="btn btn-sm btn-danger delete-btn" data-retention-id="${retentionId}" data-confirm="Delete this retention?">Delete</button>
+          `;
+          
+          updateTotalDue();
+          editingRow = null;
+        } else {
+          alert('Error: ' + (data.errors || 'Failed to update retention'));
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        alert('Failed to update retention');
+      });
+    });
+    
+    cancelBtn.addEventListener('click', function() {
+      // Restore original values
+      projectCell.textContent = originalProject;
+      invoiceCell.textContent = originalInvoice || '—';
+      dateCell.textContent = originalDate || '—';
+      amountCell.textContent = formatCurrency(parseFloat(originalAmount));
+      amountCell.dataset.amount = originalAmount;
+      
+      // Restore action buttons
+      actionsCell.innerHTML = `
+        <button type="button" class="btn btn-sm btn-primary edit-btn" data-retention-id="${retentionId}">Edit</button>
+        <button type="button" class="btn btn-sm btn-danger delete-btn" data-retention-id="${retentionId}" data-confirm="Delete this retention?">Delete</button>
+      `;
+      
+      editingRow = null;
+    });
+  }
+
+  function deleteRetention(row, retentionId) {
+    fetch('<%= retentions_path %>/' + retentionId, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        row.remove();
+        updateTotalDue();
+      } else {
+        alert('Error: ' + (data.errors || 'Failed to delete retention'));
+      }
+    })
+    .catch(err => {
+      console.error(err);
+      alert('Failed to delete retention');
+    });
+  }
+});
+</script>
+
+<style media="print">
+  .actions-col,
+  .actions-cell,
+  .actions-section,
+  #add-retention-btn,
+  #print-btn,
+  .edit-btn,
+  .delete-btn,
+  #new-retention-row {
+    display: none !important;
+  }
+  .retentions-detail table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .retentions-detail th,
+  .retentions-detail td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+  }
+  .retentions-detail th {
+    background-color: #f5f5f5;
+  }
+  .total-due-section {
+    text-align: right;
+    margin-top: 20px;
+    font-size: 1.2em;
+  }
+  h1 {
+    text-align: center;
+  }
+</style>

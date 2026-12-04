@@ -9,6 +9,78 @@
  * Consider organizing styles into separate files for maintainability.
  */
 
+/* ===== Print styles - force light theme for printing ===== */
+@media print {
+  html[data-theme="dark"] {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --border-light: #f1f5f9;
+    --primary-light: #eff6ff;
+    --bg-subtle: #f8fafc;
+    --shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03);
+  }
+
+  /* Hide sidebar and navigation when printing */
+  .sidebar,
+  .top-bar,
+  .sidebar-toggle,
+  .theme-toggle-btn,
+  .actions-section,
+  .btn-print-jobs {
+    display: none !important;
+  }
+
+  .main-content {
+    margin-left: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
+  /* Ensure tables and content print well */
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  th, td {
+    border: 1px solid #e2e8f0 !important;
+    background: white !important;
+    color: #0f172a !important;
+    padding: 8px !important;
+  }
+
+  th {
+    background: #f8fafc !important;
+    font-weight: 700 !important;
+  }
+
+  /* Remove shadows and backgrounds */
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  /* Page margins */
+  @page {
+    margin: 1cm;
+  }
+
+  body {
+    background: white !important;
+    color: #0f172a !important;
+  }
+
+  /* Hide any elements with no-print class */
+  .no-print {
+    display: none !important;
+  }
+}
+
 /* Pagy 43 renders <nav class="pagy series-nav"> with bare <a> elements
    styled through [aria-current] / [aria-disabled] / [role="separator"]. */
 .pagy {

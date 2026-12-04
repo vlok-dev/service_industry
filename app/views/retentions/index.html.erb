@@ -1,46 +1,149 @@
-<p><%= link_to "New Retention", new_retention_path, class: "btn btn-success" %></p>
-
 <h1>Retentions</h1>
 
-<%= form_with url: retentions_path, method: :get, local: true, style: "margin-bottom: 1rem;" do |f| %>
-  <%= f.text_field :q, value: params[:q], placeholder: "Search retentions...", class: "search-input" %>
-  <%= f.submit "Search", class: "btn" %>
-  <% if params[:q].present? %>
-    <%= link_to "Clear", retentions_path, class: "btn" %>
-  <% end %>
-<% end %>
-
-<% if @retentions.present? %>
-  <table>
-    <thead>
-      <tr>
-        <th>Client</th>
-        <th>Project</th>
-        <th>Date Held</th>
-        <th>Amount</th>
-        <th>Invoice Number</th>
-        <th>Release Date</th>
-        <th>Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      <% @retentions.each do |retention| %>
+<div class="clients-list">
+  <% if @clients.present? %>
+    <table>
+      <thead>
         <tr>
-          <td><strong><%= retention.client_display %></strong></td>
-          <td><%= retention.project_name %></td>
-          <td><%= retention.date_held ? retention.date_held.strftime("%d %B %Y") : "—" %></td>
-          <td><%= number_to_currency(retention.amount, unit: "R", precision: 2) %></td>
-          <td><%= retention.invoice_number || "—" %></td>
-          <td><%= retention.release_date ? retention.release_date.strftime("%d %B %Y") : "—" %></td>
-          <td>
-            <%= link_to "View", retention, class: "btn btn-sm" %>
-            <%= link_to "Edit", edit_retention_path(retention), class: "btn btn-sm" %>
-            <%= button_to "Delete", retention, method: :delete, data: { confirm: "Delete this retention?" }, class: "btn btn-danger btn-sm", style: "display: inline; padding: 0.25rem 0.5rem; font-size: 0.8rem;" %>
-          </td>
+          <th>Client</th>
+          <th>Retentions</th>
+          <th>Actions</th>
         </tr>
-      <% end %>
-    </tbody>
-  </table>
-<% else %>
-  <p>No retentions found.</p>
-<% end %>
+      </thead>
+      <tbody id="clients-table-body">
+        <% @clients.each do |client| %>
+          <tr data-client-id="<%= client.id %>" data-view-retentions-url="<%= client_retentions_retentions_path(client_id: client.id) %>" class="client-row">
+            <td class="client-name-cell"><strong><%= client.name %></strong></td>
+            <td class="client-retention-count"><%= @client_retention_counts[client.id] || 0 %></td>
+            <td class="client-actions-cell">
+              <%= link_to "View Retentions", client_retentions_retentions_path(client_id: client.id), class: "btn btn-primary" %>
+              <button type="button" class="btn btn-secondary edit-client-btn" data-client-id="<%= client.id %>" style="margin-left: 0.5rem;">Edit Client Name</button>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p>No clients with retentions found.</p>
+  <% end %>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const tableBody = document.getElementById('clients-table-body');
+  let editingRow = null;
+
+  // Event delegation for edit buttons
+  tableBody.addEventListener('click', function(e) {
+    const editBtn = e.target.closest('.edit-client-btn');
+    const saveBtn = e.target.closest('.save-client-btn');
+    const cancelBtn = e.target.closest('.cancel-client-btn');
+    
+    if (editBtn) {
+      const row = editBtn.closest('tr');
+      const clientId = editBtn.dataset.clientId;
+      editClient(row, clientId);
+    }
+    
+    if (saveBtn) {
+      const row = saveBtn.closest('tr');
+      const clientId = saveBtn.dataset.clientId;
+      saveClient(row, clientId);
+    }
+    
+    if (cancelBtn) {
+      const row = cancelBtn.closest('tr');
+      cancelEdit(row);
+    }
+  });
+
+  function editClient(row, clientId) {
+    if (editingRow) return;
+    editingRow = row;
+    
+    const nameCell = row.querySelector('.client-name-cell');
+    const actionsCell = row.querySelector('.client-actions-cell');
+    const originalName = nameCell.querySelector('strong').textContent;
+    const viewUrl = row.dataset.viewRetentionsUrl;
+    
+    // Replace name with input
+    nameCell.innerHTML = `<input type="text" class="form-input edit-client-name" value="${originalName}" required>`;
+    
+    // Replace action buttons
+    actionsCell.innerHTML = `
+      <a href="${viewUrl}" class="btn btn-primary">View Retentions</a>
+      <button type="button" class="btn btn-success save-client-btn" data-client-id="${clientId}" style="margin-left: 0.5rem;">Save</button>
+      <button type="button" class="btn btn-secondary cancel-client-btn" style="margin-left: 0.5rem;">Cancel</button>
+    `;
+  }
+
+  function cancelEdit(row) {
+    if (!editingRow) return;
+    
+    const nameCell = row.querySelector('.client-name-cell');
+    const actionsCell = row.querySelector('.client-actions-cell');
+    const clientId = row.dataset.clientId;
+    const originalName = row.querySelector('.edit-client-name')?.value || nameCell.querySelector('strong')?.textContent;
+    const viewUrl = row.dataset.viewRetentionsUrl;
+    
+    // Restore name
+    nameCell.innerHTML = `<strong>${originalName}</strong>`;
+    
+    // Restore action buttons
+    actionsCell.innerHTML = `
+      <a href="${viewUrl}" class="btn btn-primary">View Retentions</a>
+      <button type="button" class="btn btn-secondary edit-client-btn" data-client-id="${clientId}" style="margin-left: 0.5rem;">Edit Client Name</button>
+    `;
+    
+    editingRow = null;
+  }
+
+  function saveClient(row, clientId) {
+    const nameInput = row.querySelector('.edit-client-name');
+    const newName = nameInput.value.trim();
+    
+    if (!newName) {
+      alert('Please enter a client name');
+      return;
+    }
+    
+    // Send update to server
+    fetch('/clients/' + clientId, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+      },
+      body: JSON.stringify({
+        client: {
+          company: newName
+        }
+      })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        // Update UI
+        const nameCell = row.querySelector('.client-name-cell');
+        const actionsCell = row.querySelector('.client-actions-cell');
+        const viewUrl = row.dataset.viewRetentionsUrl;
+        
+        nameCell.innerHTML = `<strong>${newName}</strong>`;
+        actionsCell.innerHTML = `
+          <a href="${viewUrl}" class="btn btn-primary">View Retentions</a>
+          <button type="button" class="btn btn-secondary edit-client-btn" data-client-id="${clientId}" style="margin-left: 0.5rem;">Edit Client Name</button>
+        `;
+        
+        editingRow = null;
+      } else {
+        alert('Error: ' + (data.errors || 'Failed to update client name'));
+      }
+    })
+    .catch(err => {
+      console.error(err);
+      alert('Failed to update client name');
+    });
+  }
+});
+</script>

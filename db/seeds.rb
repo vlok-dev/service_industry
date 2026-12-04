@@ -121,3 +121,65 @@ Job.find_or_create_by!(customer_name: "Sarah Johnson", address: "456 Oak Avenue,
 Job.find_or_create_by!(customer_name: "Mike Williams", address: "789 Pine Road, Randburg", description: "Geyser installation", status: :in_progress, priority: :maintenance, user: michelle, scheduled_date: Date.today, scheduled_time: "10:00", assigned_to: plumber2)
 # Bill of Quantities
 load Rails.root.join("db/seeds/boq_house_avonmouth.rb")
+
+# Placeholder Clients & Retentions
+puts "Creating placeholder clients and retentions..."
+
+clients_data = [
+  {
+    company: "XYZ Constructions",
+    retentions: [
+      { project_name: "Addo Lodge", invoice_number: "4231", date_held: "2025-07-24", amount: 238844.55, release_date: "2026-01-24" },
+      { project_name: "Addo Lodge", invoice_number: "4793", date_held: "2025-11-01", amount: 61038.06, release_date: "2026-05-01" },
+      { project_name: "Cape Town Mall", invoice_number: "5102", date_held: "2025-09-15", amount: 125000.00, release_date: "2026-03-15" }
+    ]
+  },
+  {
+    company: "ABC Plumbing",
+    retentions: [
+      { project_name: "Rosebank Office Park", invoice_number: "3821", date_held: "2025-06-10", amount: 89500.00, release_date: "2025-12-10" },
+      { project_name: "Sandton Medical Centre", invoice_number: "4456", date_held: "2025-10-22", amount: 156750.25, release_date: "2026-04-22" }
+    ]
+  },
+  {
+    company: "BOLT AND RUN",
+    retentions: [
+      { project_name: "Durban Harbour Expansion", invoice_number: "2987", date_held: "2025-05-03", amount: 342100.00, release_date: "2025-11-03" },
+      { project_name: "Umbilini Bridge", invoice_number: "3345", date_held: "2025-08-18", amount: 78900.50, release_date: "2026-02-18" },
+      { project_name: "N3 Highway Upgrade", invoice_number: "4012", date_held: "2025-12-01", amount: 215600.75, release_date: "2026-06-01" }
+    ]
+  },
+  {
+    company: "SteelWorks SA",
+    retentions: [
+      { project_name: "Pretoria Station Refurb", invoice_number: "3567", date_held: "2025-04-12", amount: 95400.00, release_date: "2025-10-12" },
+      { project_name: "Midrand Data Centre", invoice_number: "4123", date_held: "2025-09-30", amount: 187250.00, release_date: "2026-03-30" }
+    ]
+  },
+  {
+    company: "Greenfield Developers",
+    retentions: [
+      { project_name: "Waterfall Estate Phase 2", invoice_number: "2789", date_held: "2025-03-05", amount: 143800.00, release_date: "2025-09-05" },
+      { project_name: "Fourways Mall Extension", invoice_number: "3234", date_held: "2025-07-14", amount: 267450.00, release_date: "2026-01-14" },
+      { project_name: "Bryanston Eco Village", invoice_number: "3678", date_held: "2025-11-20", amount: 98750.25, release_date: "2026-05-20" }
+    ]
+  }
+]
+
+clients_data.each do |client_data|
+  client = Client.find_or_create_by!(company: client_data[:company], name: client_data[:company])
+  client_data[:retentions].each do |retention_data|
+    Retention.find_or_create_by!(
+      client: client,
+      project_name: retention_data[:project_name],
+      invoice_number: retention_data[:invoice_number]
+    ) do |r|
+      r.client_name = client.name
+      r.date_held = Date.parse(retention_data[:date_held])
+      r.amount = retention_data[:amount]
+      r.release_date = Date.parse(retention_data[:release_date])
+    end
+  end
+end
+
+puts "Created #{Client.count} clients with #{Retention.count} retentions."

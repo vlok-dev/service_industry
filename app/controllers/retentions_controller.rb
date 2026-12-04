@@ -1,16 +1,16 @@
 class RetentionsController < ApplicationController
-  before_action :require_manager, except: %i[ index show ]
-  before_action :set_retention, only: %i[ show edit update destroy ]
+  before_action :require_manager, except: %i[index show client_retentions]
+  before_action :set_retention, only: %i[show edit update destroy]
+  before_action :set_client, only: %i[client_retentions]
 
   def index
-    @retentions = Retention.includes(:client).ordered
-    if params[:q].present?
-      term = "%#{Retention.sanitize_sql_like(params[:q].to_s.strip)}%"
-      @retentions = @retentions.where(
-        "LOWER(client_name) LIKE LOWER(:q) OR LOWER(project_name) LIKE LOWER(:q) OR LOWER(invoice_number) LIKE LOWER(:q)",
-        q: term
-      )
-    end
+    @clients = Client.joins(:retentions).distinct.ordered
+    @client_retention_counts = Retention.group(:client_id).count
+  end
+
+  def client_retentions
+    @retentions = @client.retentions.ordered
+    @total_due = @retentions.sum(:amount)
   end
 
   def show
@@ -22,11 +22,17 @@ class RetentionsController < ApplicationController
 
   def create
     @retention = Retention.new(retention_params)
-    @retention.client = resolve_client
+    @retention.client = @client || resolve_client
     if @retention.save
-      redirect_to retentions_path, notice: "Retention was created."
+      respond_to do |format|
+        format.html { redirect_to retentions_path, notice: "Retention was created." }
+        format.json { render json: { success: true, retention: { id: @retention.id, project_name: @retention.project_name, invoice_number: @retention.invoice_number, date_held: @retention.date_held, amount: @retention.amount } } }
+      end
     else
-      render :new, status: :unprocessable_entity
+      respond_to do |format|
+        format.html { render :new, status: :unprocessable_entity }
+        format.json { render json: { success: false, errors: @retention.errors.full_messages }, status: :unprocessable_entity }
+      end
     end
   end
 
@@ -36,15 +42,24 @@ class RetentionsController < ApplicationController
   def update
     @retention.client = resolve_client
     if @retention.update(retention_params)
-      redirect_to retentions_path, notice: "Retention was updated."
+      respond_to do |format|
+        format.html { redirect_to retentions_path, notice: "Retention was updated." }
+        format.json { render json: { success: true } }
+      end
     else
-      render :edit, status: :unprocessable_entity
+      respond_to do |format|
+        format.html { render :edit, status: :unprocessable_entity }
+        format.json { render json: { success: false, errors: @retention.errors.full_messages }, status: :unprocessable_entity }
+      end
     end
   end
 
   def destroy
     @retention.destroy
-    redirect_to retentions_path, notice: "Retention was deleted."
+    respond_to do |format|
+      format.html { redirect_to retentions_path, notice: "Retention was deleted." }
+      format.json { render json: { success: true } }
+    end
   end
 
   private
@@ -57,6 +72,10 @@ class RetentionsController < ApplicationController
 
   def set_retention
     @retention = Retention.find(params[:id])
+  end
+
+  def set_client
+    @client = Client.find(params[:client_id])
   end
 
   def resolve_client

@@ -1,6 +1,7 @@
 class Client < ApplicationRecord
   has_many :jobs, dependent: :restrict_with_error
   has_many :addresses, dependent: :destroy
+  has_many :retentions, dependent: :destroy
   accepts_nested_attributes_for :addresses, allow_destroy: true
 
   validates :name, presence: true

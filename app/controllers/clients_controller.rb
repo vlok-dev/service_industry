@@ -49,10 +49,10 @@ class ClientsController < ApplicationController
         name_parts = primary_contact.strip.split
         first_name = name_parts.first
         last_name = name_parts.length > 1 ? name_parts[1..].join(" ") : ""
-      else
+       else
         first_name = ""
         last_name = ""
-      end
+       end
 
        client = Client.new(
          customer_code: customer_code,
@@ -78,7 +78,9 @@ class ClientsController < ApplicationController
   end
 
 def index
-    @clients = Client.ordered.includes(:addresses)
+    @clients = Client.ordered.includes(:addresses, :jobs)
+    # Exclude clients that only have retentions (no jobs, no addresses) - these are retention-only placeholders
+    @clients = @clients.left_joins(:jobs, :addresses).where("jobs.id IS NOT NULL OR addresses.id IS NOT NULL").distinct
     @settings = Setting.first_or_create
     if params[:q].present?
        term = "%#{Client.sanitize_sql_like(params[:q].to_s.strip)}%"
@@ -110,9 +112,15 @@ def index
 
   def update
     if @client.update(client_params)
-      redirect_to clients_path, notice: "Client was updated."
+      respond_to do |format|
+        format.html { redirect_to clients_path, notice: "Client was updated." }
+        format.json { render json: { success: true, client: { id: @client.id, name: @client.name } } }
+      end
     else
-      render :edit, status: :unprocessable_entity
+      respond_to do |format|
+        format.html { render :edit, status: :unprocessable_entity }
+        format.json { render json: { success: false, errors: @client.errors.full_messages }, status: :unprocessable_entity }
+      end
     end
   end
 
@@ -133,7 +141,7 @@ def index
   private
 
   def require_manager
-    return if current_user.admin? || current_user.super_admin?
+    return if current_user.admin? || current_user.super_admin? || current_user.scheduler? || current_user.reporter?
 
     redirect_back(fallback_location: root_path, alert: "You are not authorized to manage clients.")
   end
@@ -146,7 +154,7 @@ def index
       params.require(:client).permit(
         :customer_code, :first_name, :last_name, :company, :contact_person, :email,
         :primary_contact_mobile, :delivery_address, :postal_address, :phone_number,
-        addresses_attributes: [:id, :label, :address, :is_default, :_destroy]
+        addresses_attributes: [ :id, :label, :address, :is_default, :_destroy ]
       )
     end
 end

@@ -73,7 +73,11 @@
       delete :delete_all
     end
   end
-  resources :retentions
+  resources :retentions do
+    collection do
+      get :client_retentions
+    end
+  end
   resources :vehicles do
     collection do
       get :import
