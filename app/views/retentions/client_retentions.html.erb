@@ -14,8 +14,7 @@
       <tr>
         <th>Project</th>
         <th>INV Number</th>
-        <th>Date Held</th>
-        <th>Release Date</th>
+        <th>Date</th>
         <th>Amount ex Vat</th>
         <th class="actions-col">Actions</th>
       </tr>
@@ -26,7 +25,6 @@
           <td class="project-cell"><%= retention.project_name %></td>
           <td class="invoice-cell"><%= retention.invoice_number || "—" %></td>
           <td class="date-cell"><%= retention.date_held ? retention.date_held.strftime("%d/%m/%Y") : "—" %></td>
-          <td class="release-date-cell"><%= retention.release_date ? retention.release_date.strftime("%d/%m/%Y") : "—" %></td>
           <td class="amount-cell" data-amount="<%= retention.amount %>"><%= number_to_currency(retention.amount, unit: "R", precision: 2) %></td>
           <td class="actions-cell">
             <button type="button" class="btn btn-sm btn-primary edit-btn" data-retention-id="<%= retention.id %>">Edit</button>
@@ -44,9 +42,6 @@
         </td>
         <td>
           <input type="date" id="new_date_held" class="form-input" required>
-        </td>
-        <td>
-          <input type="date" id="new_release_date" class="form-input" required>
         </td>
         <td>
           <input type="number" id="new_amount" placeholder="Amount ex Vat" class="form-input" step="0.01" min="0" required>
@@ -119,7 +114,6 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('new_project_name').value = '';
     document.getElementById('new_invoice_number').value = '';
     document.getElementById('new_date_held').value = '';
-    document.getElementById('new_release_date').value = '';
     document.getElementById('new_amount').value = '';
   });
 
@@ -127,15 +121,14 @@ document.addEventListener('DOMContentLoaded', function() {
     const projectName = document.getElementById('new_project_name').value.trim();
     const invoiceNumber = document.getElementById('new_invoice_number').value.trim();
     const dateHeld = document.getElementById('new_date_held').value;
-    const releaseDate = document.getElementById('new_release_date').value;
     const amount = parseFloat(document.getElementById('new_amount').value);
 
-    if (!projectName || !dateHeld || !releaseDate || isNaN(amount)) {
-      alert('Please fill in all required fields: Project, Date Held, Release Date, and Amount');
+    if (!projectName || !dateHeld || isNaN(amount)) {
+      alert('Please fill in all required fields: Project, Date, and Amount');
       return;
     }
 
-    // Send to server
+    // Send to server (use date_held as release_date too)
     fetch('<%= client_retentions_retentions_path(client_id: @client.id) %>', {
       method: 'POST',
       headers: {
@@ -148,7 +141,7 @@ document.addEventListener('DOMContentLoaded', function() {
           project_name: projectName,
           invoice_number: invoiceNumber,
           date_held: dateHeld,
-          release_date: releaseDate,
+          release_date: dateHeld,
           amount: amount
         }
       })
@@ -164,7 +157,6 @@ document.addEventListener('DOMContentLoaded', function() {
           <td class="project-cell">${projectName}</td>
           <td class="invoice-cell">${invoiceNumber || '—'}</td>
           <td class="date-cell">${formatDate(dateHeld)}</td>
-          <td class="release-date-cell">${formatDate(releaseDate)}</td>
           <td class="amount-cell" data-amount="${amount}">${formatCurrency(amount)}</td>
           <td class="actions-cell">
             <button type="button" class="btn btn-sm btn-primary edit-btn" data-retention-id="${data.retention.id}">Edit</button>
@@ -212,7 +204,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const projectCell = row.querySelector('.project-cell');
     const invoiceCell = row.querySelector('.invoice-cell');
     const dateCell = row.querySelector('.date-cell');
-    const releaseDateCell = row.querySelector('.release-date-cell');
     const amountCell = row.querySelector('.amount-cell');
     const actionsCell = row.querySelector('.actions-cell');
     
@@ -220,14 +211,12 @@ document.addEventListener('DOMContentLoaded', function() {
     const originalProject = projectCell.textContent;
     const originalInvoice = invoiceCell.textContent === '—' ? '' : invoiceCell.textContent;
     const originalDate = dateCell.textContent === '—' ? '' : dateCell.textContent;
-    const originalReleaseDate = releaseDateCell.textContent === '—' ? '' : releaseDateCell.textContent;
     const originalAmount = amountCell.dataset.amount;
     
     // Replace with inputs
     projectCell.innerHTML = `<input type="text" class="form-input edit-project" value="${originalProject}" required>`;
     invoiceCell.innerHTML = `<input type="text" class="form-input edit-invoice" value="${originalInvoice}">`;
     dateCell.innerHTML = `<input type="date" class="form-input edit-date" value="${originalDate}">`;
-    releaseDateCell.innerHTML = `<input type="date" class="form-input edit-release-date" value="${originalReleaseDate}">`;
     amountCell.innerHTML = `<input type="number" class="form-input edit-amount" value="${originalAmount}" step="0.01" min="0" required>`;
     
     // Replace action buttons
@@ -243,11 +232,10 @@ document.addEventListener('DOMContentLoaded', function() {
       const projectName = row.querySelector('.edit-project').value.trim();
       const invoiceNumber = row.querySelector('.edit-invoice').value.trim();
       const dateHeld = row.querySelector('.edit-date').value;
-      const releaseDate = row.querySelector('.edit-release-date').value;
       const amount = parseFloat(row.querySelector('.edit-amount').value);
       
-      if (!projectName || !dateHeld || !releaseDate || isNaN(amount)) {
-        alert('Please fill in all required fields: Project, Date Held, Release Date, and Amount');
+      if (!projectName || !dateHeld || isNaN(amount)) {
+        alert('Please fill in all required fields: Project, Date, and Amount');
         return;
       }
       
@@ -264,7 +252,7 @@ document.addEventListener('DOMContentLoaded', function() {
             project_name: projectName,
             invoice_number: invoiceNumber,
             date_held: dateHeld,
-            release_date: releaseDate,
+            release_date: dateHeld,
             amount: amount
           }
         })
@@ -276,7 +264,6 @@ document.addEventListener('DOMContentLoaded', function() {
           projectCell.textContent = projectName;
           invoiceCell.textContent = invoiceNumber || '—';
           dateCell.textContent = formatDate(dateHeld);
-          releaseDateCell.textContent = formatDate(releaseDate);
           amountCell.textContent = formatCurrency(amount);
           amountCell.dataset.amount = amount;
           
@@ -303,7 +290,6 @@ document.addEventListener('DOMContentLoaded', function() {
       projectCell.textContent = originalProject;
       invoiceCell.textContent = originalInvoice || '—';
       dateCell.textContent = originalDate || '—';
-      releaseDateCell.textContent = originalReleaseDate || '—';
       amountCell.textContent = formatCurrency(parseFloat(originalAmount));
       amountCell.dataset.amount = originalAmount;
       

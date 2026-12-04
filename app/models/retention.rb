@@ -4,7 +4,6 @@ class Retention < ApplicationRecord
   validates :project_name, presence: true
   validates :client_name, presence: true
   validates :date_held, presence: true
-  validates :release_date, presence: true
   validates :amount, presence: true, numericality: { greater_than_or_equal_to: 0 }
 
   scope :ordered, -> { order(release_date: :asc, created_at: :desc) }
