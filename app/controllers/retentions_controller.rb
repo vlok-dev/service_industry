@@ -25,8 +25,10 @@ class RetentionsController < ApplicationController
     # If client_id is provided in params, use that client
     if params[:retention][:client_id].present?
       @retention.client = Client.find(params[:retention][:client_id])
+      @retention.client_name = @retention.client.name
     else
       @retention.client = @client || resolve_client
+      @retention.client_name = @retention.client&.name || retention_params[:client_name]
     end
     if @retention.save
       respond_to do |format|
