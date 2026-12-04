@@ -78,9 +78,7 @@ class ClientsController < ApplicationController
   end
 
 def index
-    @clients = Client.ordered.includes(:addresses, :jobs)
-    # Exclude clients that only have retentions (no jobs, no addresses) - these are retention-only placeholders
-    @clients = @clients.left_joins(:jobs, :addresses).where("jobs.id IS NOT NULL OR addresses.id IS NOT NULL").distinct
+    @clients = Client.where(retention_client: false).ordered.includes(:addresses, :jobs)
     @settings = Setting.first_or_create
     if params[:q].present?
        term = "%#{Client.sanitize_sql_like(params[:q].to_s.strip)}%"
@@ -88,7 +86,7 @@ def index
          "LOWER(name) LIKE LOWER(:q) OR LOWER(contact_person) LIKE LOWER(:q) OR LOWER(primary_contact_mobile) LIKE LOWER(:q) OR LOWER(email) LIKE LOWER(:q) OR LOWER(customer_code) LIKE LOWER(:q)",
          q: term
        )
-    end
+     end
   end
 
   def show
@@ -160,6 +158,7 @@ def index
       params.require(:client).permit(
         :customer_code, :first_name, :last_name, :company, :contact_person, :email,
         :primary_contact_mobile, :delivery_address, :postal_address, :phone_number,
+        :retention_client,
         addresses_attributes: [ :id, :label, :address, :is_default, :_destroy ]
       )
     end

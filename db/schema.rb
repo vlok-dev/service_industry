@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_102702) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_092350) do
   create_table "addresses", force: :cascade do |t|
     t.text "address"
     t.integer "client_id", null: false
@@ -110,9 +110,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_102702) do
     t.string "phone_number"
     t.text "postal_address"
     t.string "primary_contact_mobile"
+    t.boolean "retention_client", default: false, null: false
     t.datetime "updated_at", null: false
     t.index ["customer_code"], name: "index_clients_on_customer_code"
     t.index ["name"], name: "index_clients_on_name"
+    t.index ["retention_client"], name: "index_clients_on_retention_client"
   end
 
   create_table "digital_job_card_materials", force: :cascade do |t|

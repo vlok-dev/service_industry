@@ -4,7 +4,7 @@ class RetentionsController < ApplicationController
   before_action :set_client, only: %i[client_retentions]
 
   def index
-    @clients = Client.ordered
+    @clients = Client.where(retention_client: true).ordered
     @client_retention_counts = Retention.group(:client_id).count
   end
 

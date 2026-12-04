@@ -167,7 +167,9 @@ clients_data = [
 ]
 
 clients_data.each do |client_data|
-  client = Client.find_or_create_by!(company: client_data[:company], name: client_data[:company])
+  client = Client.find_or_create_by!(company: client_data[:company], name: client_data[:company]) do |c|
+    c.retention_client = true
+  end
   client_data[:retentions].each do |retention_data|
     Retention.find_or_create_by!(
       client: client,

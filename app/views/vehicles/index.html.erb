@@ -66,8 +66,9 @@
                 </td>
                 <td><%= vehicle.last_service_notes.presence || "—" %></td>
                 <td>
-                  <%= vehicle.vehicle_tools.size %> item(s)
-                  <% signed = vehicle.vehicle_tools.count(&:signed_off?) %>
+                  <% real_tools = vehicle.vehicle_tools.reject { |t| t.name.blank? } %>
+                  <%= real_tools.size %> item(s)
+                  <% signed = real_tools.count(&:signed_off?) %>
                   <div style="font-size:0.8rem; color:var(--text-muted);"><%= signed %> signed</div>
                 </td>
                 <td>
