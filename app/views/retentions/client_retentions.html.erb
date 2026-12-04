@@ -129,7 +129,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Send to server (use date_held as release_date too)
-    fetch('<%= client_retentions_retentions_path(client_id: @client.id) %>', {
+    fetch('<%= retentions_path %>', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -142,7 +142,8 @@ document.addEventListener('DOMContentLoaded', function() {
           invoice_number: invoiceNumber,
           date_held: dateHeld,
           release_date: dateHeld,
-          amount: amount
+          amount: amount,
+          client_id: <%= @client.id %>
         }
       })
     })

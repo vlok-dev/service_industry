@@ -22,7 +22,12 @@ class RetentionsController < ApplicationController
 
   def create
     @retention = Retention.new(retention_params)
-    @retention.client = @client || resolve_client
+    # If client_id is provided in params, use that client
+    if params[:retention][:client_id].present?
+      @retention.client = Client.find(params[:retention][:client_id])
+    else
+      @retention.client = @client || resolve_client
+    end
     if @retention.save
       respond_to do |format|
         format.html { redirect_to retentions_path, notice: "Retention was created." }
