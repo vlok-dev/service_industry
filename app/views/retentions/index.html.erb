@@ -31,11 +31,11 @@
 
 <!-- Add Client Modal -->
 <div id="add-client-modal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
-  <div class="modal-content" style="background: white; padding: 1.5rem; border-radius: 8px; width: 100%; max-width: 400px; box-shadow: 0 4px 20px rgba(0,0,0,0.15);">
-    <h3 style="margin-top: 0;">Add New Client</h3>
+  <div class="modal-content" style="background: var(--surface); color: var(--text); padding: 1.5rem; border-radius: 8px; width: 100%; max-width: 400px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); border: 1px solid var(--border);">
+    <h3 style="margin-top: 0; color: var(--text);">Add New Client</h3>
     <div class="field">
-      <label for="new-client-name">Client Name</label>
-      <input type="text" id="new-client-name" class="form-input" placeholder="Enter client name" required>
+      <label for="new-client-name" style="color: var(--text);">Client Name</label>
+      <input type="text" id="new-client-name" class="form-input" placeholder="Enter client name" required style="background: var(--surface); color: var(--text); border-color: var(--border);">
     </div>
     <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem;">
       <button type="button" id="cancel-add-client-btn" class="btn btn-secondary">Cancel</button>
