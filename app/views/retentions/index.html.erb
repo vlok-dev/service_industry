@@ -1,31 +1,47 @@
 <h1>Retentions</h1>
 
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+  <h2 style="margin: 0;">Clients</h2>
+  <button type="button" id="add-client-btn" class="btn btn-success">Add Client</button>
+</div>
+
 <div class="clients-list">
-  <% if @clients.present? %>
-    <table>
-      <thead>
-        <tr>
-          <th>Client</th>
-          <th>Retentions</th>
-          <th>Actions</th>
+  <table>
+    <thead>
+      <tr>
+        <th>Client</th>
+        <th>Retentions</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="clients-table-body">
+      <% @clients.each do |client| %>
+        <tr data-client-id="<%= client.id %>" data-view-retentions-url="<%= client_retentions_retentions_path(client_id: client.id) %>" class="client-row">
+          <td class="client-name-cell"><strong><%= client.name %></strong></td>
+          <td class="client-retention-count"><%= @client_retention_counts[client.id] || 0 %></td>
+          <td class="client-actions-cell">
+            <%= link_to "View Retentions", client_retentions_retentions_path(client_id: client.id), class: "btn btn-primary" %>
+            <button type="button" class="btn btn-secondary edit-client-btn" data-client-id="<%= client.id %>" style="margin-left: 0.5rem;">Edit Client Name</button>
+          </td>
         </tr>
-      </thead>
-      <tbody id="clients-table-body">
-        <% @clients.each do |client| %>
-          <tr data-client-id="<%= client.id %>" data-view-retentions-url="<%= client_retentions_retentions_path(client_id: client.id) %>" class="client-row">
-            <td class="client-name-cell"><strong><%= client.name %></strong></td>
-            <td class="client-retention-count"><%= @client_retention_counts[client.id] || 0 %></td>
-            <td class="client-actions-cell">
-              <%= link_to "View Retentions", client_retentions_retentions_path(client_id: client.id), class: "btn btn-primary" %>
-              <button type="button" class="btn btn-secondary edit-client-btn" data-client-id="<%= client.id %>" style="margin-left: 0.5rem;">Edit Client Name</button>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p>No clients with retentions found.</p>
-  <% end %>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+
+<!-- Add Client Modal -->
+<div id="add-client-modal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+  <div class="modal-content" style="background: white; padding: 1.5rem; border-radius: 8px; width: 100%; max-width: 400px; box-shadow: 0 4px 20px rgba(0,0,0,0.15);">
+    <h3 style="margin-top: 0;">Add New Client</h3>
+    <div class="field">
+      <label for="new-client-name">Client Name</label>
+      <input type="text" id="new-client-name" class="form-input" placeholder="Enter client name" required>
+    </div>
+    <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem;">
+      <button type="button" id="cancel-add-client-btn" class="btn btn-secondary">Cancel</button>
+      <button type="button" id="save-add-client-btn" class="btn btn-primary">Add Client</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -145,5 +161,80 @@ document.addEventListener('DOMContentLoaded', function() {
       alert('Failed to update client name');
     });
   }
+
+  // Add Client Modal functionality
+  const addClientBtn = document.getElementById('add-client-btn');
+  const addClientModal = document.getElementById('add-client-modal');
+  const cancelAddClientBtn = document.getElementById('cancel-add-client-btn');
+  const saveAddClientBtn = document.getElementById('save-add-client-btn');
+  const newClientNameInput = document.getElementById('new-client-name');
+
+  addClientBtn.addEventListener('click', function() {
+    addClientModal.style.display = 'flex';
+    newClientNameInput.value = '';
+    newClientNameInput.focus();
+  });
+
+  cancelAddClientBtn.addEventListener('click', function() {
+    addClientModal.style.display = 'none';
+  });
+
+  // Close modal when clicking outside
+  addClientModal.addEventListener('click', function(e) {
+    if (e.target === addClientModal) {
+      addClientModal.style.display = 'none';
+    }
+  });
+
+  saveAddClientBtn.addEventListener('click', function() {
+    const clientName = newClientNameInput.value.trim();
+    
+    if (!clientName) {
+      alert('Please enter a client name');
+      return;
+    }
+
+    // Send create to server
+    fetch('/clients', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+      },
+      body: JSON.stringify({
+        client: {
+          company: clientName
+        }
+      })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success && data.client) {
+        // Add new row to table
+        const newRow = document.createElement('tr');
+        newRow.dataset.clientId = data.client.id;
+        newRow.dataset.viewRetentionsUrl = '/retentions/client_retentions?client_id=' + data.client.id;
+        newRow.className = 'client-row';
+        newRow.innerHTML = `
+          <td class="client-name-cell"><strong>${clientName}</strong></td>
+          <td class="client-retention-count">0</td>
+          <td class="client-actions-cell">
+            <a href="${newRow.dataset.viewRetentionsUrl}" class="btn btn-primary">View Retentions</a>
+            <button type="button" class="btn btn-secondary edit-client-btn" data-client-id="${data.client.id}" style="margin-left: 0.5rem;">Edit Client Name</button>
+          </td>
+        `;
+        
+        tableBody.appendChild(newRow);
+        addClientModal.style.display = 'none';
+      } else {
+        alert('Error: ' + (data.errors || 'Failed to create client'));
+      }
+    })
+    .catch(err => {
+      console.error(err);
+      alert('Failed to create client');
+    });
+  });
 });
 </script>

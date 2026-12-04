@@ -88,7 +88,7 @@ def index
          "LOWER(name) LIKE LOWER(:q) OR LOWER(contact_person) LIKE LOWER(:q) OR LOWER(primary_contact_mobile) LIKE LOWER(:q) OR LOWER(email) LIKE LOWER(:q) OR LOWER(customer_code) LIKE LOWER(:q)",
          q: term
        )
-     end
+    end
   end
 
   def show
@@ -101,9 +101,15 @@ def index
   def create
     @client = Client.new(client_params)
     if @client.save
-      redirect_to clients_path, notice: "Client #{@client.name} was created."
+      respond_to do |format|
+        format.html { redirect_to clients_path, notice: "Client #{@client.name} was created." }
+        format.json { render json: { success: true, client: { id: @client.id, name: @client.name } } }
+      end
     else
-      render :new, status: :unprocessable_entity
+      respond_to do |format|
+        format.html { render :new, status: :unprocessable_entity }
+        format.json { render json: { success: false, errors: @client.errors.full_messages }, status: :unprocessable_entity }
+      end
     end
   end
 
